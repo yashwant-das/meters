@@ -12,6 +12,7 @@ private enum MetricPalette {
 struct StatsView: View {
     @ObservedObject var monitor: SystemMonitor
     @ObservedObject var presentation: PopoverPresentation
+    @ObservedObject var localModels: LocalModelsStore
     var onSizeChange: (CGSize) -> Void = { _ in }
     @State private var measuredHeights: [String: CGFloat] = [:]
     @AppStorage(Prefs.popoverLayoutKey) private var layout: PopoverLayout = .grouped
@@ -38,7 +39,7 @@ struct StatsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if presentation.customizing {
-                            AppearanceSettingsView { presentation.customizing = false }
+                            AppearanceSettingsView(localModels: localModels) { presentation.customizing = false }
                                 .id("customize")
                         }
                         dashboard
@@ -100,6 +101,9 @@ struct StatsView: View {
     private var dashboard: some View {
         VStack(alignment: .leading, spacing: 12) {
             if layout == .activity { overview }
+            if localModels.enabled {
+                LocalModelsView(store: localModels) { presentation.openCustomization() }
+            }
             metricSection { cpuContent }
             if layout != .grouped { Divider() }
             metricSection { gpuContent }

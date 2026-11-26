@@ -5,7 +5,7 @@ import CoreText
 enum MenuBarRenderer {
     static let symbolHeight: CGFloat = 16
 
-    static func title(cpu: Double?, ram: Double?, gpu: Double?, style: MenuBarStyle, usageColors: Bool = true) -> NSAttributedString {
+    static func title(cpu: Double?, ram: Double?, gpu: Double?, style: MenuBarStyle, usageColors: Bool = true, omlxSpeed: String? = nil, omlxHistory: [Double?] = []) -> NSAttributedString {
         let systemFont = NSFont.menuBarFont(ofSize: 0)
         let digitDescriptor = systemFont.fontDescriptor.addingAttributes([
             .featureSettings: [[
@@ -42,6 +42,22 @@ enum MenuBarRenderer {
                 .foregroundColor: color(value, usageColors: usageColors)
             ]))
         }
+        if let speed = omlxSpeed, !speed.isEmpty {
+            result.append(NSAttributedString(string: "   ", attributes: label))
+            if style == .symbols, let image = symbolImage("square.stack.3d.up", description: "oMLX generation speed") {
+                let width = symbolHeight * image.size.width / image.size.height
+                result.append(attachment(image, width: width, height: symbolHeight, baseline: (systemFont.capHeight - symbolHeight) / 2))
+                result.append(NSAttributedString(string: " ", attributes: label))
+            } else {
+                result.append(NSAttributedString(string: "oMLX ", attributes: label))
+            }
+            if style == .meters {
+                result.append(attachment(speedMeterImage(omlxHistory), width: 4, height: 12))
+                result.append(NSAttributedString(string: " ", attributes: label))
+            }
+            result.append(NSAttributedString(string: speed, attributes: [.font: digitFont, .foregroundColor: NSColor.labelColor]))
+            result.append(NSAttributedString(string: " tok/s", attributes: label))
+        }
         return result
     }
 
@@ -54,10 +70,10 @@ enum MenuBarRenderer {
         }
     }
 
-    private static func symbolImage(_ name: String) -> NSImage? {
+    private static func symbolImage(_ name: String, description: String? = nil) -> NSImage? {
         let configuration = NSImage.SymbolConfiguration(pointSize: symbolHeight, weight: .regular)
             .applying(NSImage.SymbolConfiguration(paletteColors: [.labelColor]))
-        return NSImage(systemSymbolName: name, accessibilityDescription: name)?.withSymbolConfiguration(configuration)
+        return NSImage(systemSymbolName: name, accessibilityDescription: description ?? name)?.withSymbolConfiguration(configuration)
     }
 
     private static func attachment(_ image: NSImage, width: CGFloat, height: CGFloat, baseline: CGFloat = -2) -> NSAttributedString {
@@ -65,6 +81,20 @@ enum MenuBarRenderer {
         attachment.image = image
         attachment.bounds = NSRect(x: 0, y: baseline, width: width, height: height)
         return NSAttributedString(attachment: attachment)
+    }
+
+    /// Throughput has no percentage ceiling: compare the current sample with its
+    /// recent measured peak. Missing samples never become fabricated zero throughput.
+    private static func speedMeterImage(_ history: [Double?]) -> NSImage {
+        let samples = history.suffix(30).map { value -> Double? in
+            guard let value, value.isFinite, value >= 0 else { return nil }
+            return value
+        }
+        let peak = samples.compactMap { $0 }.max() ?? 0
+        let current = samples.last ?? nil
+        let percent = current.map { peak > 0 ? ($0 / peak) * 100 : 0 }
+        // High throughput is not resource pressure; keep this meter neutral.
+        return meterImage(percent, usageColors: false)
     }
 
     private static func meterImage(_ value: Double?, usageColors: Bool) -> NSImage {

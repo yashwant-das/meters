@@ -205,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let popover = NSPopover()
     private let monitor = SystemMonitor()
     private let presentation = PopoverPresentation()
+    private lazy var localModels = LocalModelsStore()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
@@ -217,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         statusItem.button?.action = #selector(togglePopover(_:))
         popover.behavior = .transient
         popover.delegate = self
-        popover.contentViewController = NSHostingController(rootView: StatsView(monitor: monitor, presentation: presentation) { [weak self] size in
+        popover.contentViewController = NSHostingController(rootView: StatsView(monitor: monitor, presentation: presentation, localModels: localModels) { [weak self] size in
             // Apply after SwiftUI finishes its measurement pass.
             DispatchQueue.main.async { [weak self] in
                 guard let self, abs(self.popover.contentSize.height - size.height) > 0.5 else { return }
@@ -225,6 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
         })
         monitor.onUpdate = { [weak self] in self?.renderTitle() }
+        localModels.onUpdate = { [weak self] in self?.renderTitle() }
         NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -246,6 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func showPopover() {
         guard let button = statusItem.button else { return }
         updateAvailableHeight()
+        localModels.setVisible(true)
         NSApp.activate(ignoringOtherApps: true)
         if !popover.isShown {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -260,16 +263,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func preferencesChanged() { renderTitle() }
 
-    func popoverDidClose(_ notification: Notification) { presentation.reset() }
+    func popoverDidClose(_ notification: Notification) {
+        localModels.setVisible(false)
+        presentation.reset()
+    }
 
     private func renderTitle() {
         let style = MenuBarStyle(rawValue: UserDefaults.standard.string(forKey: Prefs.menuBarStyleKey) ?? "") ?? .text
         guard let button = statusItem.button else { return }
         button.attributedTitle = MenuBarRenderer.title(cpu: monitor.cpu, ram: monitor.ram, gpu: monitor.gpu, style: style,
-                                                     usageColors: UserDefaults.standard.bool(forKey: Prefs.usageColorsKey))
+                                                     usageColors: UserDefaults.standard.bool(forKey: Prefs.usageColorsKey),
+                                                     omlxSpeed: localModels.menuSpeedEnabled ? ModelFormatting.rate(localModels.menuRate) : nil,
+                                                     omlxHistory: localModels.menuRateHistory)
         button.setAccessibilityLabel("Meters")
-        button.setAccessibilityValue("CPU \(MenuBarPresentation.percent(monitor.cpu)), GPU \(MenuBarPresentation.percent(monitor.gpu)), memory \(MenuBarPresentation.percent(monitor.ram))")
-        button.toolTip = "Meters — CPU, GPU and memory usage"
+        let speedDescription = localModels.menuSpeedEnabled ? ModelFormatting.rate(localModels.menuRate).map { ", oMLX \($0) tokens per second" } ?? "" : ""
+        button.setAccessibilityValue("CPU \(MenuBarPresentation.percent(monitor.cpu)), GPU \(MenuBarPresentation.percent(monitor.gpu)), memory \(MenuBarPresentation.percent(monitor.ram))\(speedDescription)")
+        button.toolTip = "Meters — CPU, GPU and memory usage" + (localModels.menuSpeedEnabled ?
+            "\nModel speed is oMLX only. The oMLX micro meter shows speed relative to its recent peak." : "")
     }
 
     func showSettings() {

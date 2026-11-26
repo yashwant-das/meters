@@ -49,6 +49,28 @@ struct AppearanceTests {
         assert(MenuBarPresentation.level(60) == .elevated)
         assert(MenuBarPresentation.level(80) == .high)
         assert(MenuBarPresentation.level(nil) == .normal)
+        let withModelSpeed = MenuBarRenderer.title(cpu: 10, ram: 39, gpu: 4, style: .text, omlxSpeed: "42.5")
+        assert(withModelSpeed.string.contains("oMLX 42.5 tok/s"), "Speed coverage must be explicitly labeled oMLX")
+
+        for style in [MenuBarStyle.symbols, .meters] {
+            let speedTitle = MenuBarRenderer.title(cpu: 10, ram: 39, gpu: 4, style: style, omlxSpeed: "42.5")
+            var attachments = 0
+            speedTitle.enumerateAttribute(.attachment, in: NSRange(location: 0, length: speedTitle.length)) { value, _, _ in
+                if value is NSTextAttachment { attachments += 1 }
+            }
+            assert(attachments == 4, "Model speed must follow the selected symbol/micro-meter style")
+            assert(speedTitle.string.contains("42.5 tok/s"))
+            assert(speedTitle.string.contains("oMLX") == (style == .meters))
+        }
+
+        let modelMeters = MenuBarRenderer.title(cpu: 10, ram: 39, gpu: 4, style: .meters,
+                                                 omlxSpeed: "42.5", omlxHistory: [20, 60, 42.5])
+        var modelMeter: NSTextAttachment?
+        modelMeters.enumerateAttribute(.attachment, in: NSRange(location: 0, length: modelMeters.length)) { value, _, _ in
+            if let value = value as? NSTextAttachment { modelMeter = value }
+        }
+        assert(modelMeter?.bounds.width == 4 && modelMeter?.bounds.height == 12,
+               "oMLX must use the same vertical micro-meter dimensions as the system readings")
 
         // Disabling usage colors must affect the real rendered readings, including warnings.
         for appearance in [NSAppearance.Name.aqua, .darkAqua] {

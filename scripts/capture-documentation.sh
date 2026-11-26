@@ -13,8 +13,25 @@ cp "$task_derived/Build/Products/Release/Meters.app/Contents/Resources/Assets.ca
 /usr/libexec/PlistBuddy -c 'Add :CFBundleIdentifier string io.meters.documentation' "$task_bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Add :CFBundleExecutable string capture' "$task_bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Add :CFBundlePackageType string APPL' "$task_bundle/Contents/Info.plist"
-task_sources=(meters/AppearancePreferences.swift meters/AppearanceSettingsView.swift meters/MenuBarRenderer.swift meters/MonitoringData.swift meters/PopoverPresentation.swift scripts/capture-documentation.swift)
+task_sources=(meters/AppearancePreferences.swift meters/AppearanceSettingsView.swift meters/MenuBarRenderer.swift meters/MonitoringData.swift meters/PopoverPresentation.swift meters/LocalModelData.swift meters/LocalModelClient.swift meters/LocalModelCredentials.swift meters/LocalModelsStore.swift meters/LocalModelsView.swift meters/ModelConnectionSettingsView.swift scripts/capture-documentation.swift)
 swiftc -module-cache-path "$task_build/module-cache" "${task_sources[@]}" meters/StatsView.swift -o "$task_bundle/Contents/MacOS/capture"
+if [[ "${METERS_DOCS_MODELS:-0}" == "1" ]]; then
+    "$task_bundle/Contents/MacOS/capture" "$task_root/docs/images"
+    sed 's/@State private var expanded: Set<String> = \[\]/@State private var expanded: Set<String> = ["ollama:qwen3:8b", "omlx:Qwen3-30B-A3B-4bit"]/' meters/LocalModelsView.swift > "$task_build/ExpandedLocalModelsView.swift"
+    task_expanded_sources=()
+    for task_source in "${task_sources[@]}"; do
+        if [[ "$task_source" == "meters/LocalModelsView.swift" ]]; then
+            task_expanded_sources+=("$task_build/ExpandedLocalModelsView.swift")
+        else
+            task_expanded_sources+=("$task_source")
+        fi
+    done
+    swiftc -module-cache-path "$task_build/module-cache" "${task_expanded_sources[@]}" meters/StatsView.swift -o "$task_bundle/Contents/MacOS/capture"
+    "$task_bundle/Contents/MacOS/capture" "$task_build/expanded-model-images"
+    cp "$task_build/expanded-model-images/models-connected-light.png" docs/images/models-details-light.png
+    cp "$task_build/expanded-model-images/models-connected-dark.png" docs/images/models-details-dark.png
+    exit 0
+fi
 "$task_bundle/Contents/MacOS/capture" "$task_root/docs/images"
 # Render the same compact view with its supported disclosure states initially expanded.
 # This changes only initial state in a temporary source copy, never product code/layout.
