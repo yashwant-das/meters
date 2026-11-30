@@ -2,6 +2,13 @@ import SwiftUI
 import ServiceManagement
 
 struct AppearanceSettingsView: View {
+    @ObservedObject var localModels: LocalModelsStore
+    @AppStorage(ModelPrefs.enabledKey) private var showModels = false
+    @AppStorage(ModelPrefs.controlsKey) private var modelControls = false
+    @AppStorage(ModelPrefs.menuSpeedKey) private var modelMenuSpeed = false
+    @AppStorage(ModelPrefs.providerKey(.ollama)) private var ollamaEnabled = true
+    @AppStorage(ModelPrefs.providerKey(.omlx)) private var omlxEnabled = true
+    @State private var configuringConnections = false
     @AppStorage(Prefs.popoverLayoutKey) private var layout: PopoverLayout = .grouped
     @AppStorage(Prefs.menuBarStyleKey) private var menuStyle: MenuBarStyle = .text
     @State private var loginStatus = SMAppService.mainApp.status
@@ -42,6 +49,33 @@ struct AppearanceSettingsView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Local models").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                settingsToggle("Show loaded models", isOn: $showModels)
+                if showModels {
+                    HStack {
+                        Toggle("Ollama", isOn: $ollamaEnabled).toggleStyle(.checkbox)
+                        Spacer()
+                        Toggle("oMLX", isOn: $omlxEnabled).toggleStyle(.checkbox)
+                    }
+                    Button { configuringConnections.toggle() } label: {
+                        Label(configuringConnections ? "Hide connections" : "Configure connections…", systemImage: "network")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityHint("Show server addresses and API key fields for Ollama and oMLX")
+                    if configuringConnections {
+                        ModelConnectionSettingsView(store: localModels) { configuringConnections = false }
+                    }
+                    settingsToggle("Allow model controls", isOn: $modelControls)
+                    Text("Show stop and unload actions when supported.").font(.system(size: 9)).foregroundStyle(.secondary)
+                    settingsToggle("Model speed in menu bar", isOn: $modelMenuSpeed)
+                    Text("Live oMLX speed while generating. Ollama live speed is unavailable.")
+                        .font(.system(size: 9)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             Divider()
             VStack(alignment: .leading, spacing: 6) {

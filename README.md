@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="Native CPU, GPU and RAM menu bar readings above the Compact popover in light appearance and Activity Monitor layout in dark appearance" width="1100">
+  <img src="docs/images/hero.png" alt="Meters design illustration showing menu bar readings, loaded Ollama and oMLX models, live generation metrics, stop and unload controls, and inline Customize in light and dark appearance" width="1100">
 </p>
 
 ## See what your Mac is doing
@@ -91,13 +91,68 @@ Open the header gear, choose **Customize…**, or press **⌘,**. Settings unfol
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/customize-dark.png">
-    <img src="docs/images/customize-light.png" alt="Inline Customize controls above the live dashboard: panel layout, menu bar style, usage colors, and launch at login; footer remains accessible" width="380">
+    <img src="docs/images/customize-light.png" alt="Inline Customize controls above the live dashboard: panel layout, menu bar style, usage colors, optional local-model monitoring, and launch at login; footer remains accessible" width="380">
   </picture>
 </p>
 
 Choose the panel layout and menu bar style separately, toggle usage colors, and enable launch at login. Your choices are remembered. **Done** collapses the controls; the next time you open Meters, it starts with your readings in view. If Customize is scrolled out of sight, **⌘,** brings it back.
 
 <sub>Native UI renders use illustrative readings. Popover material varies with the desktop behind it.</sub>
+
+## Your local models, alongside your Mac
+
+Enable **Customize → Show loaded models** to bring Ollama and oMLX into the same panel. Expand a model to inspect its reported allocation and supported request details. All three panel layouts support the section.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/models-details-dark.png">
+    <img src="docs/images/models-details-light.png" alt="Expanded Ollama allocation and context details, alongside oMLX live generation speed, request token counts and a Stop request action; illustrative data" width="380">
+  </picture>
+</p>
+
+| | Ollama | oMLX |
+|---|---|---|
+| Loaded models | Model name, loaded/GPU allocation, context capacity and reported expiry | Model name, actual allocation or clearly marked estimate |
+| Live requests | Unavailable through the running-model API | Waiting, prefilling and generating requests; token counts and reported generation speed when exposed |
+| Optional controls | Request model unload | Request model unload; stop an individual request on supported engines |
+| Menu bar speed | Unavailable | Optional oMLX-only tok/s while generating; follows the selected menu style |
+
+Model speed follows your menu bar style: **Text** uses an oMLX label, **Symbols** uses a model-stack icon, and **Micro meters** adds a vertical meter matching the other readings. Its fill compares current speed with the recent oMLX peak; tok/s is not a utilization percentage. The speed meter stays neutral because high throughput does not indicate resource pressure.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/models-menu-dark.png">
+    <img src="docs/images/models-menu-light.png" alt="oMLX generation speed across Text, Symbols and Micro meters, with a model-stack symbol and a vertical speed meter" width="760">
+  </picture>
+</p>
+
+Monitoring, model controls and menu bar speed start off. Enable providers independently, then choose **Configure connections…** to set a server address and API key. oMLX admin endpoints generally need its main API key. Keys stay in macOS Keychain; blank entry preserves a saved key, and removal is explicit.
+
+<details>
+<summary><strong>Connect oMLX or Ollama</strong></summary>
+
+1. Open the header gear and enable **Show loaded models**.
+2. Click the bordered **Configure connections…** button.
+3. Select **oMLX** or **Ollama**, then enter its server address.
+4. For oMLX, enter its **main API key** in the secure field. Ollama's key is optional.
+5. Click **Save connection**. Status and loaded models refresh in the same panel.
+
+A “Connect to oMLX” message means authentication was rejected. Check the main key and server address, then save again. Leave the key field blank to preserve a saved key, or select **Remove saved key when saving** to remove it. Disable an unused provider with its checkbox.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/models-settings-omlx-dark.png">
+    <img src="docs/images/models-settings-omlx-light.png" alt="Inline oMLX connection settings with a server address, secure Main API key field, explicit key removal and Save connection button" width="380">
+  </picture>
+</p>
+
+</details>
+
+Stop ends one oMLX request while keeping its model loaded. Unload asks the provider to release the model; it keeps the downloaded files. Both require confirmation. An accepted unload remains pending until a fresh server poll confirms it. Offline models are labeled as last seen and controls are disabled.
+
+Model memory overlaps system memory; it must not be added to the RAM total. **≈** marks an estimate. Whole-machine CPU/GPU readings are never presented as per-model consumption. Meters polls usage metadata without storing prompts or generated responses. Polling pauses when the panel closes unless menu bar speed is enabled.
+
+[Explore model settings and connection states →](docs/GALLERY.md#local-models)
 
 ## Install
 
@@ -188,7 +243,7 @@ App Sandbox is disabled because GPU monitoring uses IOKit. The app has no extern
 <details>
 <summary><strong>Xcode Canvas previews</strong></summary>
 
-Open `meters/UIPreviews.swift`, choose **Editor → Canvas** (⌥⌘↩), and click **Resume** if needed. Previews include all three layouts, all three real AppKit menu bar styles, and inline Customize in light and dark appearance.
+Open `meters/UIPreviews.swift`, choose **Editor → Canvas** (⌥⌘↩), and click **Resume** if needed. Previews include all three layouts, all three real AppKit menu bar styles, and inline Customize in light and dark appearance. Local-model previews use isolated sample data for connected, offline, authentication and empty states, without contacting a server or reading saved keys.
 
 Popover previews use live readings, so history fills as samples arrive. Preview preferences are isolated from the app's saved settings. Customize previews are visual only to avoid changing launch at login from the Canvas.
 
@@ -218,6 +273,17 @@ swiftc meters/PopoverPresentation.swift tests/PopoverPresentationTests.swift -o 
 /tmp/meters-popover-tests
 ```
 
+Local-model decoders, HTTP requests, polling, credential handling and control confirmation (isolated fixtures):
+
+```sh
+swiftc meters/LocalModelData.swift tests/LocalModelTests.swift -o /tmp/meters-model-tests
+/tmp/meters-model-tests
+swiftc meters/LocalModelData.swift meters/LocalModelClient.swift tests/LocalModelClientTests.swift -o /tmp/meters-client-tests
+/tmp/meters-client-tests
+swiftc meters/LocalModelData.swift meters/LocalModelClient.swift meters/LocalModelCredentials.swift meters/LocalModelsStore.swift tests/LocalModelsStoreTests.swift -o /tmp/meters-store-tests
+/tmp/meters-store-tests
+```
+
 To refresh the documentation images, see the [gallery capture notes](docs/GALLERY.md#refreshing-the-images).
 
 </details>
@@ -228,7 +294,7 @@ I run LLMs locally on my Mac and wanted to see how hard the CPU and GPU were wor
 
 ## What’s next
 
-The [roadmap](ROADMAP.md) tracks planned work, including oMLX token tracking first, an Ollama integration later, and network/disk activity. Token tracking is not implemented yet.
+The [roadmap](ROADMAP.md) tracks planned work, including session token totals, Ollama live tracking options, and network/disk activity.
 
 Issues and pull requests are welcome. Include your Mac model and macOS version when reporting missing counters or a UI issue.
 

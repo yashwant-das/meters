@@ -49,6 +49,28 @@ struct AppearanceTests {
         assert(MenuBarPresentation.level(60) == .elevated)
         assert(MenuBarPresentation.level(80) == .high)
         assert(MenuBarPresentation.level(nil) == .normal)
+        let withModelSpeed = MenuBarRenderer.title(cpu: 10, ram: 39, gpu: 4, style: .text, omlxSpeed: "42.5")
+        assert(withModelSpeed.string.contains("oMLX 42.5 tok/s"), "Speed coverage must be explicitly labeled oMLX")
+
+        for style in [MenuBarStyle.symbols, .meters] {
+            let speedTitle = MenuBarRenderer.title(cpu: 10, ram: 39, gpu: 4, style: style, omlxSpeed: "42.5")
+            var attachments = 0
+            speedTitle.enumerateAttribute(.attachment, in: NSRange(location: 0, length: speedTitle.length)) { value, _, _ in
+                if value is NSTextAttachment { attachments += 1 }
+            }
+            assert(attachments == 4, "Model speed must follow the selected symbol/micro-meter style")
+            assert(speedTitle.string.contains("42.5 tok/s"))
+            assert(speedTitle.string.contains("oMLX") == (style == .meters))
+        }
+
+        let modelMeters = MenuBarRenderer.title(cpu: 10, ram: 39, gpu: 4, style: .meters,
+                                                 omlxSpeed: "42.5", omlxHistory: [20, 60, 42.5])
+        var modelMeter: NSTextAttachment?
+        modelMeters.enumerateAttribute(.attachment, in: NSRange(location: 0, length: modelMeters.length)) { value, _, _ in
+            if let value = value as? NSTextAttachment { modelMeter = value }
+        }
+        assert(modelMeter?.bounds.width == 4 && modelMeter?.bounds.height == 12,
+               "oMLX must use the same vertical micro-meter dimensions as the system readings")
 
         // Disabling usage colors must affect the real rendered readings, including warnings.
         for appearance in [NSAppearance.Name.aqua, .darkAqua] {
@@ -73,7 +95,7 @@ struct AppearanceTests {
                                     }
                                 }
                                 let cg = meter!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
-                                let pixel = NSBitmapImageRep(cgImage: cg).colorAt(x: 2, y: 6)!.usingColorSpace(.deviceRGB)!
+                                let pixel = NSBitmapImageRep(cgImage: cg).colorAt(x: cg.width / 2, y: cg.height * 3 / 4)!.usingColorSpace(.deviceRGB)!
                                 // Render the reference swatch through the same AppKit color space.
                                 let swatch = NSImage(size: NSSize(width: 4, height: 12), flipped: false) { rect in
                                     expected.setFill()
@@ -81,7 +103,7 @@ struct AppearanceTests {
                                     return true
                                 }
                                 let reference = swatch.cgImage(forProposedRect: nil, context: nil, hints: nil)!
-                                let expectedRGB = NSBitmapImageRep(cgImage: reference).colorAt(x: 2, y: 6)!.usingColorSpace(.deviceRGB)!
+                                let expectedRGB = NSBitmapImageRep(cgImage: reference).colorAt(x: reference.width / 2, y: reference.height * 3 / 4)!.usingColorSpace(.deviceRGB)!
                                 assert(abs(pixel.redComponent - expectedRGB.redComponent) < 0.05 &&
                                        abs(pixel.greenComponent - expectedRGB.greenComponent) < 0.05 &&
                                        abs(pixel.blueComponent - expectedRGB.blueComponent) < 0.05,
