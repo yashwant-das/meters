@@ -2,7 +2,7 @@
 
 Current development and planned work, without committed release dates.
 
-## Local models — implemented in source, awaiting release
+## Local models (v1.3.0)
 
 - [x] Optional Ollama and oMLX loaded-model section in all three panel layouts.
 - [x] Reported model allocation, estimates, provider labels and expandable details.
@@ -13,7 +13,7 @@ Current development and planned work, without committed release dates.
 - [x] Freshness checks, stale rows and connection/authentication failures without fabricated metrics.
 - [x] Sample-based native previews, decoder/client/store regression tests and light/dark documentation images.
 
-The server APIs vary by installed version. The implementation is verified against documented/current upstream payloads with isolated fixtures; compatibility with the user's running versions and Keychain permissions still needs a local smoke test. No real model-control requests were issued during development.
+The server APIs vary by installed version; compatibility is verified against documented upstream payloads with isolated fixtures.
 
 Ollama's `/api/ps` supplies loaded-model details, not passive live token counters or request cancellation. oMLX's `/admin/api/activity` exposes request metrics; current upstream reports recent decode speed through `tokens_per_second`. Admin endpoints generally require the main key. Memory overlaps system RAM and is not additive.
 

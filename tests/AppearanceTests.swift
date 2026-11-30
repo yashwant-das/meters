@@ -95,7 +95,7 @@ struct AppearanceTests {
                                     }
                                 }
                                 let cg = meter!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
-                                let pixel = NSBitmapImageRep(cgImage: cg).colorAt(x: 2, y: 6)!.usingColorSpace(.deviceRGB)!
+                                let pixel = NSBitmapImageRep(cgImage: cg).colorAt(x: cg.width / 2, y: cg.height * 3 / 4)!.usingColorSpace(.deviceRGB)!
                                 // Render the reference swatch through the same AppKit color space.
                                 let swatch = NSImage(size: NSSize(width: 4, height: 12), flipped: false) { rect in
                                     expected.setFill()
@@ -103,7 +103,7 @@ struct AppearanceTests {
                                     return true
                                 }
                                 let reference = swatch.cgImage(forProposedRect: nil, context: nil, hints: nil)!
-                                let expectedRGB = NSBitmapImageRep(cgImage: reference).colorAt(x: 2, y: 6)!.usingColorSpace(.deviceRGB)!
+                                let expectedRGB = NSBitmapImageRep(cgImage: reference).colorAt(x: reference.width / 2, y: reference.height * 3 / 4)!.usingColorSpace(.deviceRGB)!
                                 assert(abs(pixel.redComponent - expectedRGB.redComponent) < 0.05 &&
                                        abs(pixel.greenComponent - expectedRGB.greenComponent) < 0.05 &&
                                        abs(pixel.blueComponent - expectedRGB.blueComponent) < 0.05,

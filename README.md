@@ -101,7 +101,7 @@ Choose the panel layout and menu bar style separately, toggle usage colors, and 
 
 ## Your local models, alongside your Mac
 
-**Available in the current source; not included in v1.2.0.** Enable **Customize → Show loaded models** to bring Ollama and oMLX into the same panel. Expand a model to inspect its reported allocation and supported request details. All three panel layouts support the section.
+Enable **Customize → Show loaded models** to bring Ollama and oMLX into the same panel. Expand a model to inspect its reported allocation and supported request details. All three panel layouts support the section.
 
 <p align="center">
   <picture>
@@ -294,7 +294,7 @@ I run LLMs locally on my Mac and wanted to see how hard the CPU and GPU were wor
 
 ## What’s next
 
-The [roadmap](ROADMAP.md) tracks planned work, including oMLX token tracking first, an Ollama integration later, and network/disk activity. Token tracking is not implemented yet.
+The [roadmap](ROADMAP.md) tracks planned work, including session token totals, Ollama live tracking options, and network/disk activity.
 
 Issues and pull requests are welcome. Include your Mac model and macOS version when reporting missing counters or a UI issue.
 

@@ -104,7 +104,7 @@ Missing GPU counters show N/A with an empty history. When core topology is unava
 
 ## Local models
 
-Available in the current source, awaiting release. All readings below are illustrative fixtures. Monitoring and controls are separate opt-ins; every action asks for confirmation. Allocation overlaps system memory, and ≈ marks an estimate.
+All readings below are illustrative fixtures. Monitoring and controls are separate opt-ins; every action asks for confirmation. Allocation overlaps system memory, and ≈ marks an estimate.
 
 ### Alongside the dashboard
 
